@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Estudos & Revisão Espaçada - Multiusuário</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-content">
+            <div>
+                <h1>Gestor de Ciclos & Revisões</h1>
+                <p class="subtitle">Ciclos Sequenciais (121 Blocos) • Calculadora Cognitiva • Agenda & Métricas</p>
+            </div>
+
+            <div class="topbar-right-group">
+                <!-- Seletor de Perfil / Estudante -->
+                <div class="profile-switcher">
+                    <label for="profile-select">👤 Estudante:</label>
+                    <select id="profile-select" title="Alternar perfil de estudo"></select>
+                    <button type="button" id="btn-rename-profile" class="btn btn-outline btn-sm" title="Renomear perfil atual">✎</button>
+                    <button type="button" id="btn-new-profile" class="btn btn-primary btn-sm" title="Adicionar novo perfil">+ Perfil</button>
+                </div>
+
+                <!-- Ações de Backup e Reset -->
+                <div class="backup-actions">
+                    <button type="button" id="btn-export" class="btn btn-outline btn-sm">Exportar Backup (.json)</button>
+                    <label for="input-import" class="btn btn-outline btn-sm">Importar Backup</label>
+                    <input type="file" id="input-import" accept=".json" hidden>
+                    <button type="button" id="btn-open-reset-modal" class="btn btn-outline-danger btn-sm">Resetar Perfil</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navegação Principal entre Módulos -->
+    <nav class="main-nav">
+        <div class="main-nav-inner">
+            <button type="button" class="nav-tab active" data-tab="tab-cycles">
+                📚 Ciclos & Fila de Estudo
+            </button>
+            <button type="button" class="nav-tab" data-tab="tab-revisions">
+                📅 Agenda & Calendário de Revisões
+                <span id="nav-due-badge" class="nav-badge" style="display: none;">0</span>
+            </button>
+            <button type="button" class="nav-tab" data-tab="tab-analytics">
+                📊 Estatísticas & Histórico
+            </button>
+        </div>
+    </nav>
+
+    <main class="container">
+        <!-- ================= ABA 1: CICLOS & FILA DE ESTUDO ================= -->
+        <div id="tab-cycles" class="tab-panel active">
+            <section class="card">
+                <div class="card-header">
+                    <h2>1. Configuração do Ciclo de Estudos (<span id="header-profile-name">Perfil 1</span>)</h2>
+                    <div class="cycle-controls">
+                        <label for="cycle-select">Ciclo Ativo:</label>
+                        <select id="cycle-select"></select>
+                        <button type="button" id="btn-new-cycle" class="btn btn-secondary">+ Novo Ciclo</button>
+                    </div>
+                </div>
+
+                <div id="cycle-complete-banner" class="alert-banner" style="display: none;">
+                    <span><strong>Ciclo Concluído!</strong> Você finalizou o bloco 121 (A41). Crie um novo ciclo para redefinir suas matérias e iniciar a próxima rodada.</span>
+                    <button type="button" id="btn-banner-new-cycle" class="btn btn-primary btn-sm">Iniciar Próximo Ciclo</button>
+                </div>
+
+                <form id="disciplines-form" class="disciplines-grid">
+                    <div class="discipline-card border-A">
+                        <div class="disc-badge badge-A">Código A • 41 blocos (33,9%)</div>
+                        <label for="disc-A">Disciplina A (Inicia em A01 → Encerra em A41)</label>
+                        <input type="text" id="disc-A" placeholder="Ex: Engenharia de Software" required>
+                    </div>
+
+                    <div class="discipline-card border-B">
+                        <div class="disc-badge badge-B">Código B • 34 blocos (28,1%)</div>
+                        <label for="disc-B">Disciplina B (Inicia em B01 → Encerra em B34)</label>
+                        <input type="text" id="disc-B" placeholder="Ex: Direito Constitucional" required>
+                    </div>
+
+                    <div class="discipline-card border-C">
+                        <div class="disc-badge badge-C">Código C • 27 blocos (22,3%)</div>
+                        <label for="disc-C">Disciplina C (Inicia em C01 → Encerra em C27)</label>
+                        <input type="text" id="disc-C" placeholder="Ex: Direito Administrativo" required>
+                    </div>
+
+                    <div class="discipline-card border-E">
+                        <div class="disc-badge badge-E">Código E • 19 blocos (15,7%)</div>
+                        <label for="disc-E">Disciplina E (Inicia em E01 → Encerra em E19)</label>
+                        <input type="text" id="disc-E" placeholder="Ex: Raciocínio Lógico" required>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Salvar Disciplinas deste Ciclo</button>
+                        <span id="save-feedback" class="save-feedback"></span>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card" style="margin-top: 24px;">
+                <div class="card-header">
+                    <div>
+                        <h2>2. Fila Sequencial do Ciclo (<span id="progress-text">0/121</span>)</h2>
+                        <p class="helper-text">Clique em qualquer bloco para registrar o assunto estudado e gerar automaticamente o cronograma de revisões.</p>
+                    </div>
+                    <div class="filters">
+                        <select id="filter-code">
+                            <option value="ALL">Todas as Matérias</option>
+                            <option value="A">Apenas Código A</option>
+                            <option value="B">Apenas Código B</option>
+                            <option value="C">Apenas Código C</option>
+                            <option value="E">Apenas Código E</option>
+                        </select>
+                        <select id="filter-status">
+                            <option value="ALL">Todos os Status</option>
+                            <option value="PENDING">Pendentes</option>
+                            <option value="DONE">Estudados</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="progress-bar-container">
+                    <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%;"></div>
+                </div>
+
+                <div id="next-block-highlight" class="next-block-box"></div>
+
+                <div id="sequence-grid" class="sequence-grid"></div>
+            </section>
+        </div>
+
+        <!-- ================= ABA 2: AGENDA & CALENDÁRIO DE REVISÕES ================= -->
+        <div id="tab-revisions" class="tab-panel" style="display: none;">
+            <div class="rev-kpi-grid">
+                <div class="kpi-card kpi-overdue" data-rev-filter="OVERDUE">
+                    <span class="kpi-label">Atrasadas</span>
+                    <span id="kpi-overdue-val" class="kpi-value">0</span>
+                </div>
+                <div class="kpi-card kpi-today" data-rev-filter="TODAY">
+                    <span class="kpi-label">Para Hoje</span>
+                    <span id="kpi-today-val" class="kpi-value">0</span>
+                </div>
+                <div class="kpi-card kpi-week" data-rev-filter="WEEK">
+                    <span class="kpi-label">Próximos 7 Dias</span>
+                    <span id="kpi-week-val" class="kpi-value">0</span>
+                </div>
+                <div class="kpi-card kpi-done" data-rev-filter="DONE">
+                    <span class="kpi-label">Revisões Concluídas</span>
+                    <span id="kpi-done-val" class="kpi-value">0</span>
+                </div>
+            </div>
+
+            <section class="card" style="margin-top: 24px;">
+                <div class="card-header">
+                    <div>
+                        <h2>Fila de Revisões Programadas (Todos os Ciclos)</h2>
+                        <p class="helper-text">Dê baixa nas revisões agendadas selecionando a modalidade realizada.</p>
+                    </div>
+                    <div class="filters">
+                        <select id="rev-filter-period">
+                            <option value="DUE_ALL">Atrasadas + Hoje</option>
+                            <option value="TODAY">Apenas Hoje</option>
+                            <option value="OVERDUE">Apenas Atrasadas</option>
+                            <option value="WEEK">Próximos 7 Dias</option>
+                            <option value="PENDING_ALL">Todas Pendentes</option>
+                            <option value="DONE">Concluídas</option>
+                        </select>
+                        <select id="rev-filter-cycle">
+                            <option value="ALL">Todos os Ciclos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="revisions-list-container" class="revisions-cards-list"></div>
+            </section>
+
+            <section class="card" style="margin-top: 24px;">
+                <div class="card-header">
+                    <div>
+                        <h2>Calendário Mensal Contínuo</h2>
+                        <p class="helper-text">Navegue livremente entre meses sem precisar duplicar abas. Clique em um item para concluir ou inspecionar.</p>
+                    </div>
+                    <div class="calendar-nav">
+                        <button type="button" id="btn-cal-prev" class="btn btn-light btn-sm">◀ Anterior</button>
+                        <strong id="cal-month-title" class="cal-title">Mês / Ano</strong>
+                        <button type="button" id="btn-cal-today" class="btn btn-secondary btn-sm">Hoje</button>
+                        <button type="button" id="btn-cal-next" class="btn btn-light btn-sm">Próximo ▶</button>
+                    </div>
+                </div>
+
+                <div class="calendar-weekdays">
+                    <div>Dom</div>
+                    <div>Seg</div>
+                    <div>Ter</div>
+                    <div>Qua</div>
+                    <div>Qui</div>
+                    <div>Sex</div>
+                    <div>Sáb</div>
+                </div>
+                <div id="calendar-grid" class="calendar-grid"></div>
+            </section>
+        </div>
+
+        <!-- ================= ABA 3: ESTATÍSTICAS & HISTÓRICO ================= -->
+        <div id="tab-analytics" class="tab-panel" style="display: none;">
+            <div class="rev-kpi-grid">
+                <div class="kpi-card" style="border-left-color: #2563eb;">
+                    <span class="kpi-label">Assuntos Estudados (Total)</span>
+                    <span id="stat-total-studied" class="kpi-value">0</span>
+                </div>
+                <div class="kpi-card" style="border-left-color: #059669;">
+                    <span class="kpi-label">Taxa de Revisões Concluídas</span>
+                    <span id="stat-rev-rate" class="kpi-value">0%</span>
+                </div>
+                <div class="kpi-card" style="border-left-color: #d97706;">
+                    <span class="kpi-label">Dificuldade Média (D)</span>
+                    <span id="stat-avg-d" class="kpi-value">-</span>
+                </div>
+                <div class="kpi-card" style="border-left-color: #7c3aed;">
+                    <span class="kpi-label">Assuntos Críticos (MD / D)</span>
+                    <span id="stat-critical-count" class="kpi-value">0</span>
+                </div>
+            </div>
+
+            <div class="analytics-grid" style="margin-top: 24px;">
+                <section class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2>Desempenho por Disciplina (Ciclo Ativo)</h2>
+                            <p class="helper-text">Progresso de blocos, dificuldade média (D) e incidência de temas críticos.</p>
+                        </div>
+                    </div>
+                    <div id="analytics-disciplines-list" class="analytics-bars-list"></div>
+                </section>
+
+                <section class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2>Qualidade das Revisões & Distribuição (Todos os Ciclos)</h2>
+                            <p class="helper-text">Proporção das modalidades de estudo aplicadas nas revisões concluídas.</p>
+                        </div>
+                    </div>
+                    <div id="analytics-methods-box" class="analytics-bars-list"></div>
+                </section>
+            </div>
+
+            <section class="card" style="margin-top: 24px;">
+                <div class="card-header">
+                    <div>
+                        <h2>Plano de Assuntos Consolidado</h2>
+                        <p class="helper-text">Visão tabular completa equivalente à aba <code>Plano_de_assuntos</code>. Clique em uma linha para editar.</p>
+                    </div>
+                    <div class="filters">
+                        <input type="text" id="hist-search" placeholder="Buscar assunto, aula, fonte..." style="width: 220px;">
+                        <select id="hist-filter-diff">
+                            <option value="ALL">Todas Dificuldades</option>
+                            <option value="MD">Muito Difícil (MD)</option>
+                            <option value="D">Difícil (D)</option>
+                            <option value="M">Moderado (M)</option>
+                            <option value="F">Fácil (F)</option>
+                        </select>
+                        <button type="button" id="btn-export-csv" class="btn btn-success btn-sm">Exportar Excel (.csv)</button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Ciclo / Cód.</th>
+                                <th>Disciplina</th>
+                                <th>Assunto / Aula</th>
+                                <th>Estudado em</th>
+                                <th>Dificuldade</th>
+                                <th>Revisões</th>
+                                <th>Fonte / Concurso</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Modal 1: Registro de Estudo + Calculadora Cognitiva -->
+    <div id="study-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <span id="modal-badge" class="disc-badge badge-A">Bloco #1</span>
+                    <h2 id="modal-title">A01 — Disciplina</h2>
+                </div>
+                <button type="button" id="btn-close-modal" class="btn-close" title="Fechar">&times;</button>
+            </div>
+
+            <form id="study-form">
+                <div class="modal-body-grid">
+                    <div class="modal-section">
+                        <h3>Dados do Assunto Estudado</h3>
+                        
+                        <div class="form-group">
+                            <label for="study-topic">Assunto / Conteúdo *</label>
+                            <input type="text" id="study-topic" placeholder="Ex: Engenharia de Requisitos" required>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="study-lesson">Aula / Tópico</label>
+                                <input type="text" id="study-lesson" placeholder="Ex: Aula 01 a 04">
+                            </div>
+                            <div class="form-group">
+                                <label for="study-date">Data do Estudo *</label>
+                                <input type="date" id="study-date" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="study-source">Fonte de Estudo</label>
+                                <input type="text" id="study-source" placeholder="Ex: Gran, Estratégia, PDF">
+                            </div>
+                            <div class="form-group">
+                                <label for="study-exam">Concurso-Alvo</label>
+                                <input type="text" id="study-exam" placeholder="Ex: ALEPE, CGU, TRT">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="study-link">Link / Material de Revisão</label>
+                            <input type="text" id="study-link" placeholder="URL ou nome do resumo/mapa mental">
+                        </div>
+                    </div>
+
+                    <div class="modal-section">
+                        <h3>Calculadora Cognitiva (Bloom + Ebbinghaus)</h3>
+
+                        <div class="form-group">
+                            <label for="cog-complexity">1. Complexidade do Processo (C) *</label>
+                            <select id="cog-complexity" required>
+                                <option value="">Selecione...</option>
+                                <option value="1">1 - Lembrar (decorar datas, termos)</option>
+                                <option value="2">2 - Entender (explicar com próprias palavras)</option>
+                                <option value="3">3 - Aplicar (resolver problemas novos)</option>
+                                <option value="4">4 - Analisar (decompor a estrutura)</option>
+                                <option value="5">5 - Avaliar (julgamento crítico)</option>
+                                <option value="6">6 - Criar (propor novas soluções)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="cog-density">2. Densidade de Conhecimento (K) *</label>
+                            <select id="cog-density" required>
+                                <option value="">Selecione...</option>
+                                <option value="1">1 - Factual (Fatos isolados, menor carga)</option>
+                                <option value="2">2 - Conceitual (Ideias interligadas)</option>
+                                <option value="3">3 - Procedural (Passo a passo, métodos)</option>
+                                <option value="4">4 - Metacognitivo (Alta abstração, auto-regulação)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="cog-load">3. Carga Cognitiva e Esforço (L) *</label>
+                            <select id="cog-load" required>
+                                <option value="">Selecione...</option>
+                                <option value="3">3 - Novato / Muito Esforço (Nenhum esquema prévio)</option>
+                                <option value="2">2 - Intermediário / Esforço Moderado</option>
+                                <option value="1">1 - Expert / Pouco Esforço (Solução flui fácil)</option>
+                            </select>
+                        </div>
+
+                        <div id="cog-preview" class="result-box" style="display: none;">
+                            <div class="stats-grid">
+                                <div class="stat-item">
+                                    <span class="stat-label">Dificuldade (D)</span>
+                                    <span id="prev-d" class="stat-value">-</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">Nível</span>
+                                    <span id="prev-level" class="stat-value">-</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">E-Factor</span>
+                                    <span id="prev-efactor" class="stat-value">-</span>
+                                </div>
+                            </div>
+                            <ul id="prev-revisions" class="revision-list"></ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" id="btn-reset-block" class="btn btn-danger" style="display: none;">Limpar Registro (Voltar a Pendente)</button>
+                    <div class="modal-footer-right">
+                        <button type="button" id="btn-cancel-modal" class="btn btn-light">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Salvar Estudo & Agendar Revisões</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: Baixa / Conclusão de Revisão -->
+    <div id="revision-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 520px;">
+            <div class="modal-header">
+                <div>
+                    <span id="rev-modal-badge" class="disc-badge badge-A">Ciclo 1 • R1</span>
+                    <h2 id="rev-modal-title">A01 — Assunto</h2>
+                </div>
+                <button type="button" id="btn-close-rev-modal" class="btn-close">&times;</button>
+            </div>
+
+            <div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 14px;">
+                <div id="rev-modal-details" class="rev-detail-box"></div>
+
+                <div class="form-group">
+                    <label for="rev-method-select">Modalidade de Revisão Realizada:</label>
+                    <select id="rev-method-select">
+                        <option value="QUESTÕES">🎯 Questões de Banca (Diagnóstico e Prova)</option>
+                        <option value="EXERCÍCIOS">✍️ Exercícios de Fixação / Prática Ativa</option>
+                        <option value="FLASHCARDS">🧠 Flashcards / Recordação Livre</option>
+                        <option value="RESUMO">📄 Leitura de Resumo / Mapa Mental</option>
+                        <option value="REESTUDO">📖 Releitura / Reestudo do Material</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="rev-done-date">Data de Realização:</label>
+                    <input type="date" id="rev-done-date">
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" id="btn-reopen-rev" class="btn btn-danger" style="display: none;">Reabrir como Pendente</button>
+                <div class="modal-footer-right">
+                    <button type="button" id="btn-cancel-rev-modal" class="btn btn-light">Fechar</button>
+                    <button type="button" id="btn-confirm-rev" class="btn btn-primary">Confirmar Revisão</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 3: Confirmação de Reset do Perfil -->
+    <div id="reset-system-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <div>
+                    <span class="disc-badge" style="background-color: #fee2e2; color: #b91c1c;">Zona de Perigo</span>
+                    <h2>Resetar Perfil "<span id="reset-profile-target-name">Atual</span>"?</h2>
+                </div>
+                <button type="button" id="btn-close-reset-modal" class="btn-close">&times;</button>
+            </div>
+
+            <div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 14px;">
+                <p style="font-size: 0.92rem; color: #374151;">
+                    Esta ação apagará <strong>todos os ciclos, disciplinas personalizadas, assuntos estudados e revisões agendadas</strong> deste perfil, restaurando-o para o Ciclo 1 em branco (os demais perfis cadastrados não serão afetados).
+                </p>
+
+                <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 12px; font-size: 0.85rem; color: #92400e;">
+                    <strong>Recomendação:</strong> Salve uma cópia de segurança antes de zerar os dados, caso queira restaurá-los no futuro.
+                    <div style="margin-top: 8px;">
+                        <button type="button" id="btn-backup-before-reset" class="btn btn-secondary btn-sm">⬇ Baixar Backup (.json) Agora</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="reset-confirm-input">Para confirmar, digite <strong>RESETAR</strong> no campo abaixo:</label>
+                    <input type="text" id="reset-confirm-input" placeholder="Digite RESETAR" autocomplete="off">
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <div class="modal-footer-right">
+                    <button type="button" id="btn-cancel-reset-modal" class="btn btn-light">Cancelar</button>
+                    <button type="button" id="btn-confirm-system-reset" class="btn btn-danger" disabled>Apagar Dados do Perfil</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
